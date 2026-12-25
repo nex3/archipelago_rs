@@ -9,7 +9,9 @@ use log::*;
 use native_tls::{HandshakeError as TlsHandshakeError, TlsConnector, TlsStream};
 #[cfg(feature = "rustls")]
 use rustls::{
-    ClientConfig, ClientConnection, KeyLogFile, OtherError, RootCertStore, pki_types::ServerName,
+    ClientConfig, ClientConnection, KeyLogFile, OtherError, RootCertStore,
+    crypto::{CryptoProvider, aws_lc_rs},
+    pki_types::ServerName,
 };
 use serde::de::DeserializeOwned;
 use smol::{Async, net::TcpStream as AsyncTcpStream};
@@ -216,17 +218,7 @@ impl<S: DeserializeOwned + 'static> Socket<S> {
         config: Option<Arc<ClientConfig>>,
     ) -> Result<ClientConnection, Error> {
         let mut conn = ClientConnection::new(
-            config.unwrap_or_else(|| {
-                let mut root_store = RootCertStore::empty();
-                root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-
-                let mut config = ClientConfig::builder()
-                    .with_root_certificates(root_store)
-                    .with_no_client_auth();
-
-                config.key_log = Arc::new(KeyLogFile::new());
-                Arc::new(config)
-            }),
+            config.unwrap_or_else(Self::default_rustls_config),
             ServerName::try_from(domain.to_string())
                 .map_err(|_| tungstenite::Error::Tls(TlsError::InvalidDnsName))?,
         )
@@ -248,6 +240,29 @@ impl<S: DeserializeOwned + 'static> Socket<S> {
         }
 
         Ok(conn)
+    }
+
+    /// The configuration to use when the caller doesn't provide one.
+    ///
+    /// This chooses a [CryptoProvider] explicitly because rustls panics if it's
+    /// left to choose one and another crate has enabled a second provider.
+    #[cfg(feature = "rustls")]
+    fn default_rustls_config() -> Arc<ClientConfig> {
+        let provider = CryptoProvider::get_default()
+            .cloned()
+            .unwrap_or_else(|| Arc::new(aws_lc_rs::default_provider()));
+
+        let mut root_store = RootCertStore::empty();
+        root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+
+        let mut config = ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("the crypto provider should support a default TLS version")
+            .with_root_certificates(root_store)
+            .with_no_client_auth();
+
+        config.key_log = Arc::new(KeyLogFile::new());
+        Arc::new(config)
     }
 
     /// Attempts to upgrade `stream` to TLS using the `native-tls` crate.
