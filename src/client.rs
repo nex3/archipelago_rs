@@ -127,6 +127,7 @@ impl<S: DeserializeOwned + 'static> Client<S> {
             {
                 Ok(socket) => socket,
                 Err(Error::WebSocket(err)) => {
+                    log::debug!("Connecting over TLS failed: {err}\nTrying ws://...");
                     match Socket::connect(
                         format!("ws://{}", url),
                         #[cfg(feature = "rustls")]

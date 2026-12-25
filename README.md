@@ -67,8 +67,8 @@ To ensure maximum compatibility, by default this crate supports both. When
 connecting over TLS, it will first attempt to connect using `rustls`, because
 this is known to work with archipelago.gg on all platforms (even Wine/Proton, on
 which `native-tls` is [currently buggy]). If this fails, it will fall back to
-trying `native-tls` instead. If that fails as well, it'll try an unencrpyted TCP
-connection.
+trying `native-tls` instead. If that fails as well, it'll try an unencrypted TCP
+connection, unless the URL explicitly starts with `wss://`.
 
 [currently buggy]: https://github.com/rust-native-tls/rust-native-tls/issues/375
 
