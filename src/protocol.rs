@@ -4,7 +4,7 @@ use bitflags::bitflags;
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use serde_repr::{Deserialize_repr, Serialize_repr};
-use serde_with::{DisplayFromStr, TimestampSeconds, serde_as};
+use serde_with::{As, DisplayFromStr, Same, TimestampSeconds};
 use ustr::{Ustr, UstrMap, UstrSet};
 
 mod bounce;
@@ -424,7 +424,6 @@ where
     Ok(value.map(|value| value.min(u64::from(u8::MAX)) as u8))
 }
 
-#[serde_as]
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct RoomInfo {
     pub(crate) version: NetworkVersion,
@@ -439,7 +438,7 @@ pub(crate) struct RoomInfo {
     pub(crate) games: UstrSet,
     pub(crate) datapackage_checksums: UstrMap<String>,
     pub(crate) seed_name: String,
-    #[serde_as(as = "TimestampSeconds<f64>")]
+    #[serde(with = "As::<TimestampSeconds<f64>>")]
     pub(crate) time: SystemTime,
 }
 
@@ -456,7 +455,6 @@ pub(crate) struct ConnectionRefused {
     pub(crate) errors: Vec<String>,
 }
 
-#[serde_as]
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct Connected<S> {
     pub(crate) team: u32,
@@ -465,7 +463,7 @@ pub(crate) struct Connected<S> {
     pub(crate) missing_locations: Vec<i64>,
     pub(crate) checked_locations: Vec<i64>,
     pub(crate) slot_data: S,
-    #[serde_as(as = "HashMap<DisplayFromStr, _>")]
+    #[serde(with = "As::<HashMap<DisplayFromStr, Same>>")]
     pub(crate) slot_info: HashMap<u32, NetworkSlot>,
     pub(crate) hint_points: i64,
 }
