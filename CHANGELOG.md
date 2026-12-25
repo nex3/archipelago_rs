@@ -1,3 +1,8 @@
+## 3.0.2
+
+* No longer fall back to an unencrypted connection if the URL explicitly starts
+  with `wss://` and a TLS feature is enabled.
+
 ## 3.0.1
 
 * Declare support for Archipelago 0.6.6.

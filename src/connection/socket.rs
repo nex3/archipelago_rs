@@ -63,9 +63,6 @@ impl<S: DeserializeOwned + 'static> Socket<S> {
             .map(|h| h.to_string())
             .ok_or(tungstenite::Error::Url(UrlError::NoHostName))?;
         let port = request.uri().port_u16().unwrap_or(DEFAULT_PORT);
-        #[cfg(any(feature = "rustls", feature = "native-tls"))]
-        let (stream, mut async_stream) = Self::connect_tcp(&domain, port).await?;
-        #[cfg(not(any(feature = "rustls", feature = "native-tls")))]
         let (stream, async_stream) = Self::connect_tcp(&domain, port).await?;
 
         async_stream.writable().await?;
@@ -75,31 +72,18 @@ impl<S: DeserializeOwned + 'static> Socket<S> {
                 MaybeTlsStream::Plain(stream)
             }
             #[cfg(any(feature = "rustls", feature = "native-tls"))]
-            Mode::Tls => match Self::try_tls(
-                async_stream.as_ref(),
-                stream,
-                &domain,
-                #[cfg(feature = "rustls")]
-                rustls_config,
-            )
-            .await
-            {
-                Ok(stream) => {
-                    debug!("Upgrading to WebSocket...");
-                    stream
-                }
-                Err(Error::WebSocket(tungstenite::Error::Tls(err))) => {
-                    debug!(
-                        "Upgrading to TLS failed: {err}\n\
-                             Attempting plain TCP connection..."
-                    );
-                    let (stream, async_stream_) = Self::connect_tcp(&domain, port).await?;
-                    async_stream = async_stream_;
-                    debug!("Upgrading to WebSocket...");
-                    MaybeTlsStream::Plain(stream)
-                }
-                Err(err) => return Err(err),
-            },
+            Mode::Tls => {
+                let stream = Self::try_tls(
+                    async_stream.as_ref(),
+                    stream,
+                    &domain,
+                    #[cfg(feature = "rustls")]
+                    rustls_config,
+                )
+                .await?;
+                debug!("Upgrading to WebSocket...");
+                stream
+            }
             #[cfg(not(any(feature = "rustls", feature = "native-tls")))]
             Mode::Tls => {
                 debug!("No TLS features are enabled, upgrading to unencrypted WebSocket...");
@@ -167,8 +151,7 @@ impl<S: DeserializeOwned + 'static> Socket<S> {
     /// available.
     ///
     /// This returns a [MaybeTlsStream], but it never returns
-    /// [MaybeTlsStream::Plain]. It's up to the caller to fall back to that if
-    /// necessary.
+    /// [MaybeTlsStream::Plain].
     #[cfg(any(feature = "rustls", feature = "native-tls"))]
     async fn try_tls(
         async_stream: &Async<SyncTcpStream>,
