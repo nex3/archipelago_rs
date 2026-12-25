@@ -1,3 +1,8 @@
+## 3.0.2
+
+* Fix a panic when connecting over TLS if another crate enables a second
+  `rustls` crypto provider.
+
 ## 3.0.1
 
 * Declare support for Archipelago 0.6.6.
