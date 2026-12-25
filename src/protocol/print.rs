@@ -1,7 +1,7 @@
 use std::fmt;
 
 use serde::Deserialize;
-use serde_with::{DisplayFromStr, serde_as};
+use serde_with::{As, DisplayFromStr};
 
 use crate::protocol::*;
 
@@ -133,14 +133,13 @@ impl fmt::Display for NetworkPrint {
 ///
 /// Unlike [RichText], this has not yet been hydrated with additional metadata
 /// known by the client.
-#[serde_as]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum NetworkText {
     PlayerId {
         /// The slot ID of the player this part refers to.
         #[serde(rename = "text")]
-        #[serde_as(as = "DisplayFromStr")]
+        #[serde(with = "As::<DisplayFromStr>")]
         id: u32,
     },
     PlayerName {
@@ -148,14 +147,14 @@ pub(crate) enum NetworkText {
     },
     ItemId {
         #[serde(rename = "text")]
-        #[serde_as(as = "DisplayFromStr")]
+        #[serde(with = "As::<DisplayFromStr>")]
         id: i64,
         player: u32,
         flags: NetworkItemFlags,
     },
     LocationId {
         #[serde(rename = "text")]
-        #[serde_as(as = "DisplayFromStr")]
+        #[serde(with = "As::<DisplayFromStr>")]
         id: i64,
         player: u32,
     },

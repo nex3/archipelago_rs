@@ -25,13 +25,13 @@ serde_repr = "0.1"
 thiserror = "2.0.18"
 tungstenite = { version = ">=0.28, <0.30.0", features = [] }
 bitflags = "2.11.0"
-serde_with = "3.17.0"
+serde_with = { version = "3.17.0", default-features = false, features = ["std"] }
 log = "0.4.29"
 native-tls = { version = "0.2.18", optional = true }
 smol = "2.0.2"
 ustr = { version = "1.1.0", features = ["serde"] }
 oneshot = { version = "0.2.1", features = ["async", "std"] }
-rand = "0.10.0"
+fastrand = "2.0.0"
 rustls = { version = "0.23.36", optional = true }
 webpki-roots = { version = "1.0.6", optional = true }
 sanitise-file-name = "1.0.0"

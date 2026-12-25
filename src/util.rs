@@ -47,7 +47,7 @@ pub(crate) async fn write_file_atomic(
             )
         })
         .to_owned();
-    tmp_basename.push(format!("-tmp-{:0}", rand::random::<u32>()));
+    tmp_basename.push(format!("-tmp-{:0}", fastrand::u32(..)));
     if let Some(ext) = path.extension() {
         tmp_basename.push(ext);
     }

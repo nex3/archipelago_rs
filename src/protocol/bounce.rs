@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error, ser::*};
 use serde_json::Value;
-use serde_with::{TimestampSeconds, serde_as};
+use serde_with::{As, TimestampSeconds};
 use ustr::{Ustr, UstrSet};
 
 /// The name of the tag that indicates death links.
@@ -67,10 +67,9 @@ pub(crate) enum BounceData {
     Generic(Option<Value>),
 }
 
-#[serde_as]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeathLink {
-    #[serde_as(as = "TimestampSeconds<f64>")]
+    #[serde(with = "As::<TimestampSeconds<f64>>")]
     pub time: SystemTime,
     pub cause: Option<String>,
     pub source: String,
